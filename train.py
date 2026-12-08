@@ -140,7 +140,9 @@ def main():
         if improved: best=result['miou']
         ck=dict(model=model.state_dict(),optimizer=opt.state_dict(),scheduler=scheduler.state_dict(),scaler=scaler.state_dict(),epoch=epoch,best=best,config=vars(a),python_rng=random.getstate(),numpy_rng=np.random.get_state(),torch_rng=torch.get_rng_state(),cuda_rng=torch.cuda.get_rng_state_all() if device.type=='cuda' else None)
         torch.save(ck,out/'last.pth')
-        if improved: torch.save(ck,out/'best.pth')
+        if improved:
+            # Keep inference metadata and original tensor precision; resume uses last.pth.
+            torch.save({key: ck[key] for key in ('model', 'epoch', 'best', 'config')}, out/'best.pth')
         row=dict(metric_protocol=result["metric_protocol"],epoch=epoch+1,loss=total/len(train),seconds=time.time()-begin,**{k:v for k,v in result.items() if isinstance(v,(int,float)) or v is None})
         append_history(row,out/'history.csv')
         print(f"Epoch {epoch+1}/{a.epochs} | loss={row['loss']:.4f} | val mIoU={result['miou']:.4f} | Dice={result['dice']:.4f} | best mIoU={best:.4f} | time={row['seconds']:.1f}s",flush=True)
